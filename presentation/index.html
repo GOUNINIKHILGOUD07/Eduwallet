@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Privacy Smart Wallet — Presentation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: #0F172A; color: #F8FAFC; overflow: hidden; }
+    
+    .slide {
+      display: none;
+      min-height: 100vh;
+      padding: 3rem 4rem;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .slide.active { display: flex; }
+    
+    .slide h1 { font-family: 'Outfit', sans-serif; font-size: 2.5rem; margin-bottom: 1rem; font-weight: 700; }
+    .slide h2 { font-family: 'Outfit', sans-serif; font-size: 1.5rem; margin: 1.5rem 0 0.75rem; font-weight: 600; color: #818CF8; }
+    .slide p { font-size: 1.2rem; line-height: 1.7; color: #CBD5E1; margin-bottom: 1rem; }
+    .slide ul { margin-left: 2rem; font-size: 1.1rem; line-height: 2; color: #94A3B8; }
+    
+    .accent { color: #818CF8; font-weight: 600; }
+    .danger { color: #F87171; }
+    .success { color: #34D399; }
+    
+    .hero { text-align: center; }
+    .hero .logo { width: 120px; height: 120px; border-radius: 32px; background: linear-gradient(135deg, #6366F1 0%, #14B8A6 100%); margin: 0 auto 1.5rem; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+    .hero h1 { font-size: 3rem; }
+    .hero .tagline { font-size: 1.4rem; color: #818CF8; margin-top: 0.5rem; }
+    
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; margin-top: 2rem; }
+    .card { background: rgba(99, 102, 241, 0.1); border-radius: 20px; padding: 2rem; border: 1px solid rgba(99, 102, 241, 0.2); }
+    .card h3 { color: #F8FAFC; font-size: 1.2rem; margin-bottom: 0.75rem; }
+    
+    .stats { display: flex; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
+    .stat { text-align: center; }
+    .stat .num { font-size: 2.5rem; font-weight: 700; color: #818CF8; }
+    .stat .label { font-size: 0.95rem; color: #94A3B8; }
+    
+    .flow { display: flex; align-items: center; gap: 1rem; margin: 1rem 0; flex-wrap: wrap; }
+    .flow-step { background: #1E293B; padding: 1rem 1.5rem; border-radius: 12px; font-weight: 600; }
+    .flow-arrow { color: #6366F1; font-size: 1.5rem; }
+    
+    .nav { position: fixed; bottom: 2rem; right: 2rem; display: flex; gap: 1rem; }
+    .nav button { padding: 0.75rem 1.5rem; border-radius: 12px; border: none; background: #6366F1; color: white; font-weight: 600; cursor: pointer; font-size: 1rem; }
+    .nav button:hover { background: #818CF8; }
+    .nav button.secondary { background: #334155; }
+    
+    .slide-num { position: fixed; bottom: 2rem; left: 2rem; color: #64748B; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div id="slide-1" class="slide active hero">
+    <div class="logo">💳</div>
+    <h1>Student Privacy Smart Wallet</h1>
+    <p class="tagline">Learn • Protect • Save</p>
+    <p style="margin-top: 2rem; font-size: 1.1rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+      A financial learning & protection platform for students aged 15–25. 
+      Safe digital payments, scam protection, budgeting — all in one gamified app.
+    </p>
+  </div>
+
+  <div id="slide-2" class="slide">
+    <h1>The Problem Students Face</h1>
+    <p>Students are increasingly targeted by financial fraud and lack the tools to learn safe digital payment habits.</p>
+    <h2>Key Pain Points</h2>
+    <ul>
+      <li><span class="danger">Scam vulnerability</span> — Fake fee links, phishing, impersonation</li>
+      <li><span class="danger">No safe space to practice</span> — Real money = real risk</li>
+      <li><span class="danger">Poor budgeting habits</span> — Overspending, no visibility</li>
+      <li><span class="danger">Privacy ignorance</span> — Unclear app permissions, data exposure</li>
+      <li><span class="danger">Low engagement</span> — Financial literacy feels boring</li>
+    </ul>
+    <div class="stats">
+      <div class="stat"><div class="num">67%</div><div class="label">Students targeted by fraud</div></div>
+      <div class="stat"><div class="num">78%</div><div class="label">Want better money tools</div></div>
+    </div>
+  </div>
+
+  <div id="slide-3" class="slide">
+    <h1>Sandbox Learning Concept</h1>
+    <p>Practice payments with <span class="accent">mock balance</span> — no real money, no real risk. Just real learning.</p>
+    <h2>How It Works</h2>
+    <div class="flow">
+      <span class="flow-step">1. Sign up</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">2. Get mock ₹ balance</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">3. Simulate payments</span>
+      <span class="flow-arrow">→</span>
+      <span class="flow-step">4. Learn from mistakes</span>
+    </div>
+    <div class="two-col" style="margin-top: 2rem;">
+      <div class="card">
+        <h3>🎮 Simulated Payments</h3>
+        <p>Order tracking, escrow demo, delivery simulation — all in sandbox.</p>
+      </div>
+      <div class="card">
+        <h3>🛡️ Safe Scenarios</h3>
+        <p>Fake seller detection, scam alerts, dispute flow — learn by doing.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="slide-4" class="slide">
+    <h1>Fraud & Order Protection</h1>
+    <p>Students learn to spot scams and protect themselves before they face real threats.</p>
+    <h2>Protection Flow</h2>
+    <ul>
+      <li><span class="success">Fake seller detection</span> — Red flags, ratings, reviews</li>
+      <li><span class="success">Prepaid order protection</span> — Timer, escrow, refund path</li>
+      <li><span class="success">One-tap dispute</span> — Report issues in seconds</li>
+      <li><span class="success">Community scam reports</span> — See what others flagged</li>
+      <li><span class="success">Risk alerts</span> — Real-time warnings</li>
+    </ul>
+    <div class="card" style="margin-top: 1.5rem; max-width: 500px;">
+      <h3>⚠️ Live Scam Alert Example</h3>
+      <p>"Fake 'university fee' links on the rise. Never pay via unsolicited SMS."</p>
+    </div>
+  </div>
+
+  <div id="slide-5" class="slide">
+    <h1>Budget & Financial Coach</h1>
+    <p>Auto-categorization, limits, insights — build discipline without the stress.</p>
+    <h2>Features</h2>
+    <div class="two-col">
+      <div class="card">
+        <h3>📊 Spending Dashboard</h3>
+        <p>Food, entertainment, shopping — see where money goes.</p>
+      </div>
+      <div class="card">
+        <h3>🎯 Budget Limits</h3>
+        <p>Progress bars, overspend alerts, nudges.</p>
+      </div>
+      <div class="card">
+        <h3>💰 Savings Goals</h3>
+        <p>Laptop, gym, trip — track and hit milestones.</p>
+      </div>
+      <div class="card">
+        <h3>📈 Monthly Summary</h3>
+        <p>Visual insights, trends, recommendations.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="slide-6" class="slide">
+    <h1>Leaderboard & Gamification</h1>
+    <p>Points, streaks, badges — make learning addictive in a good way.</p>
+    <h2>Engagement Mechanics</h2>
+    <ul>
+      <li><span class="accent">Daily challenges</span> — Quizzes, transactions, budget tasks</li>
+      <li><span class="accent">Streak rewards</span> — 7-day, 14-day, 30-day milestones</li>
+      <li><span class="accent">Weekly leaderboard</span> — Compete with friends</li>
+      <li><span class="accent">Achievement badges</span> — First Payment, Budget Master, Scam Savvy</li>
+      <li><span class="accent">Points & levels</span> — Unlock tips and features</li>
+    </ul>
+    <div class="stats">
+      <div class="stat"><div class="num">2,840</div><div class="label">Sample points</div></div>
+      <div class="stat"><div class="num">7</div><div class="label">Day streak</div></div>
+      <div class="stat"><div class="num">12</div><div class="label">Level</div></div>
+    </div>
+  </div>
+
+  <div id="slide-7" class="slide">
+    <h1>Privacy-First Design</h1>
+    <p>Students deserve control over their data. Privacy score, permissions, and tips — all transparent.</p>
+    <h2>Privacy Dashboard</h2>
+    <ul>
+      <li><span class="success">Privacy score meter</span> — 0–100, visual feedback</li>
+      <li><span class="success">Permission tracking</span> — See what apps can access</li>
+      <li><span class="success">Safety tips</span> — Improve score over time</li>
+      <li><span class="success">Activity logs</span> — Full audit trail</li>
+      <li><span class="success">Emergency lock</span> — One tap to freeze wallet</li>
+    </ul>
+  </div>
+
+  <div id="slide-8" class="slide">
+    <h1>Student Impact & Usability</h1>
+    <p>Built for ages 15–25: clean, youthful, intuitive. Minimal text, strong icons, rounded cards.</p>
+    <h2>Real-Life Use Cases</h2>
+    <ul>
+      <li>Practice paying for online courses before using real money</li>
+      <li>Learn to spot fake seller profiles on marketplaces</li>
+      <li>Set budget for food/entertainment and stick to it</li>
+      <li>Save for a laptop or phone — track progress visually</li>
+      <li>Understand app permissions before granting access</li>
+    </ul>
+    <div class="card" style="margin-top: 1.5rem;">
+      <h3>🎯 Goal</h3>
+      <p>Secure, educational, and engaging — a wallet that teaches safe transactions, builds discipline, protects against scams, and encourages learning through gamification.</p>
+    </div>
+  </div>
+
+  <div id="slide-9" class="slide hero">
+    <h1>Try the App</h1>
+    <p style="font-size: 1.2rem; margin-top: 1rem;">
+      Open <code style="background: #1E293B; padding: 0.25rem 0.5rem; border-radius: 6px;">student-wallet-app</code> and run <code style="background: #1E293B; padding: 0.25rem 0.5rem; border-radius: 6px;">npm run dev</code>
+    </p>
+    <p style="margin-top: 2rem; font-size: 1.5rem; color: #818CF8;">
+      Student Privacy Smart Wallet — Learn • Protect • Save
+    </p>
+  </div>
+
+  <div class="nav">
+    <button class="secondary" id="prev">← Prev</button>
+    <button id="next">Next →</button>
+  </div>
+  <div class="slide-num" id="slide-num">1 / 9</div>
+
+  <script>
+    let current = 1;
+    const total = 9;
+
+    function show(n) {
+      document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+      const el = document.getElementById('slide-' + n);
+      if (el) el.classList.add('active');
+      document.getElementById('slide-num').textContent = n + ' / ' + total;
+      current = n;
+    }
+
+    document.getElementById('next').onclick = () => show(Math.min(current + 1, total));
+    document.getElementById('prev').onclick = () => show(Math.max(current - 1, 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') show(Math.min(current + 1, total));
+      if (e.key === 'ArrowLeft') show(Math.max(current - 1, 1));
+    });
+  </script>
+</body>
+</html>

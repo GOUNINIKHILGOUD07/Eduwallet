@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Privacy Smart Wallet</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2563EB;
+      --primary-soft: #E8F4FF;
+      --secondary: #14B8A6;
+      --secondary-soft: #CCFBF1;
+      --accent: #60A5FA;
+      --accent-soft: #EAF6FF;
+      --success: #10B981;
+      --danger: #EF4444;
+      --danger-soft: #FEE2E2;
+      --gray-100: #F1F5F9;
+      --gray-200: #E2E8F0;
+      --gray-500: #64748B;
+      --gray-600: #475569;
+      --gray-800: #1E293B;
+      --gray-900: #0F172A;
+      --font-display: 'Outfit', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --radius-md: 16px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: var(--font-body); background: linear-gradient(180deg,#FFFFFF 0%,#F8FAFF 100%); min-height: 100vh; color: var(--gray-800); }
+    .app { max-width: 430px; margin: 0 auto; min-height: 100vh; position: relative; }
+    .page { padding: 1rem 1.25rem 5.5rem; min-height: 100vh; }
+    .card { background: #fff; border-radius: var(--radius-md); padding: 1.25rem; box-shadow: 0 2px 12px rgba(99,102,241,0.08); margin-bottom: 1rem; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .page-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--gray-900); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem; border-radius: var(--radius-md); font-weight: 600; border: none; cursor: pointer; font-family: var(--font-body); transition: transform 0.2s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg,var(--primary),var(--accent)); color: white; box-shadow: 0 6px 18px rgba(37,99,235,0.18); }
+    .btn-secondary { background: var(--primary-soft); color: var(--primary); }
+    .progress-bar { height: 8px; background: var(--gray-200); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg,var(--primary),var(--secondary)); border-radius: 999px; transition: width 0.3s; }
+    .badge { display: inline-flex; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .badge-success { background: var(--secondary-soft); color: var(--secondary); }
+    .badge-primary { background: var(--primary-soft); color: var(--primary); }
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: rgba(255,255,255,0.95); backdrop-filter: blur(12px); border-top: 1px solid var(--gray-200); display: flex; justify-content: space-around; padding: 0.5rem; z-index: 100; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.5rem 1rem; color: var(--gray-500); text-decoration: none; font-size: 0.7rem; font-weight: 500; cursor: pointer; transition: color 0.2s; }
+    .nav-item:hover { color: var(--primary); }
+    .nav-item.active { color: var(--primary); }
+    a { color: inherit; text-decoration: none; }
+    h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; }
+    /* Login styles */
+    .login-page { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 2rem); }
+    .login-card { width: 100%; max-width: 380px; padding: 1.5rem; border-radius: 20px; background: white; box-shadow: 0 18px 50px rgba(37,99,235,0.06); }
+    .login-card h2 { font-family: var(--font-display); margin-bottom: 0.5rem; }
+    .form-group { margin-bottom: 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .form-group label { font-size: 0.85rem; color: var(--gray-600); }
+    .form-group input { padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem; }
+    .helper { font-size: 0.85rem; color: var(--gray-500); }
+    .error { color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem; }
+    .forgot-link { background: none; border: none; padding: 0; color: var(--primary); font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    // Mock data
+    const demoCredentials = { username: 'demo', password: 'demo123' };
+    // helper: default cartoon avatar (SVG) and avatar renderer
+    function getDefaultAvatar() {
+      const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><rect rx='20' width='120' height='120' fill='%23E6F0FF'/><circle cx='60' cy='40' r='26' fill='%23FFD79D'/><circle cx='46' cy='36' r='5' fill='%23334155'/><circle cx='74' cy='36' r='5' fill='%23334155'/><path d='M44 52 q16 14 32 0' stroke='%23334155' stroke-width='4' fill='none' stroke-linecap='round'/></svg>";
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function makeLetterAvatar(letter, size = 120) {
+      const seed = (letter || '?').toUpperCase();
+      const palette = ['#0EA5E9','#2563EB','#3B82F6','#60A5FA','#38BDF8','#06B6D4'];
+      const color = palette[seed.charCodeAt(0) % palette.length];
+      const fg = '#ffffff';
+      const fontSize = Math.round(size * 0.5);
+      const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}' viewBox='0 0 ${size} ${size}'><rect rx='20' width='${size}' height='${size}' fill='${color}'/><text x='50%' y='50%' dy='0.35em' text-anchor='middle' font-family='DM Sans, Arial, sans-serif' font-weight='700' font-size='${fontSize}' fill='${fg}'>${seed}</text></svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function getAvatarHTML(name, avatarUrl, size = 56) {
+      if (avatarUrl) {
+        return `<img src="${avatarUrl}" alt="${name}" style="width:${size}px;height:${size}px;border-radius:16px;object-fit:cover;" />`;
+      }
+      const initial = name && name.length ? name[0].toUpperCase() : '?';
+      const svgUri = makeLetterAvatar(initial, size*2);
+      return `<img src="${svgUri}" alt="${initial}" style="width:${size}px;height:${size}px;border-radius:16px;object-fit:cover;" />`;
+    }
+
+    // load persisted user if available
+    let mockUser;
+    try {
+      const _u = localStorage.getItem('mockUser');
+      mockUser = _u ? JSON.parse(_u) : { name: "Alex", streak: 7, points: 2840 };
+    } catch (e) {
+      mockUser = { name: "Alex", streak: 7, points: 2840 };
+    }
+    if (!mockUser.avatar) mockUser.avatar = makeLetterAvatar(mockUser.name && mockUser.name[0]);
+    const mockBalance = { sandbox: 1250, currency: "🪙" };
+    const mockTransactions = [
+      { merchant: "Campus Cafe", amount: -85, date: "Today" },
+      { merchant: "Udemy", amount: -299, date: "Yesterday" },
+      { merchant: "Allowance", amount: 500, date: "2 days ago" }
+    ];
+    const mockBudgets = [
+      { category: "Food", icon: "🍔", spent: 1200, limit: 2000 },
+      { category: "Entertainment", icon: "🎮", spent: 450, limit: 800 }
+    ];
+
+    // Friends data (mock)
+    const mockFriends = [
+      { name: 'Rahul', points: 2500 },
+      { name: 'Sneha', points: 3100 }
+    ];
+
+    // generate letter avatars for friends if missing
+    mockFriends.forEach(f => { if (!f.avatar) f.avatar = makeLetterAvatar(f.name && f.name[0]); });
+
+    // Incoming and outgoing friend requests (mock)
+    let incomingFriendRequests = [
+      { from: 'Priya' },
+      { from: 'Rohit' }
+    ];
+    let outgoingFriendRequests = [];
+
+    // Mock notifications
+    const mockNotifications = [
+      { message: 'Welcome to Student Wallet!', time: '1h ago' },
+      { message: 'Daily task completed: +50 points', time: '2h ago' },
+      { message: 'Friend request from Priya', time: '3h ago' }
+    ];
+
+    // Router
+    function getRoute() {
+      const hash = window.location.hash.slice(1) || '/';
+      return hash;
+    }
+
+    function navigate(path) {
+      window.location.hash = path;
+      render();
+    }
+
+    // Navigation component
+    function renderNav() {
+      const navItems = [
+        { path: '/', label: 'Home' },
+        { path: '/learn', label: 'Learn' },
+        { path: '/protect', label: 'Protect' },
+        { path: '/friends', label: 'Friends' },
+        { path: '/leaderboard', label: 'Board' },
+        { path: '/profile', label: 'Profile' }
+      ];
+      const currentPath = getRoute();
+      const isAuth = !!localStorage.getItem('isLoggedIn');
+      // When not authenticated, also show a Login item so the page is reachable
+      if (!isAuth) {
+        navItems.push({ path: '/login', label: 'Login' });
+      }
+      // Hide bottom nav on the login page
+      if (currentPath === '/login') return '';
+
+      return `
+        <nav class="bottom-nav">
+          ${navItems.map(item => `
+            <a href="#${item.path}" class="nav-item ${currentPath === item.path ? 'active' : ''}" 
+               onclick="navigate('${item.path}'); return false;">
+              ${item.label}
+            </a>
+          `).join('')}
+        </nav>
+      `;
+    }
+
+    // Page components
+    function renderHome() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <div>
+              <p style="font-size: 0.85rem; color: var(--gray-500);">Welcome back</p>
+              <h1 class="page-title">${mockUser.name} 👋</h1>
+            </div>
+            <div style="font-size: 1.5rem; position: relative; cursor: pointer;" onclick="navigate('/notifications')">🔔<span style="position: absolute; top: -4px; right: -6px; width: 10px; height: 10px; background: var(--danger); border-radius: 50%; display: block;"></span></div>
+          </header>
+          
+          <div class="card" style="background: linear-gradient(135deg,#14B8A6,#0D9488); color: white; padding: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span style="font-size: 1.5rem;">💳</span>
+                <span style="font-weight: 600;">Sandbox Wallet</span>
+              </div>
+              <span class="badge" style="background: rgba(255,255,255,0.3); color: white;">Practice Mode</span>
+            </div>
+            <h2 style="font-family: var(--font-display); font-size: 2.5rem; margin: 0.5rem 0 1rem 0;">🪙${mockUser.points.toLocaleString()}</h2>
+            <p style="opacity: 0.9; font-size: 0.9rem; margin-bottom: 1rem;">Mock balance for learning</p>
+            <div style="display: flex; gap: 0.5rem;">
+              <button class="btn" style="flex: 1; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3);" onclick="navigate('/send')">📤 Send</button>
+              <button class="btn" style="flex: 1; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3);" onclick="navigate('/pay')">💸 Pay</button>
+              <button class="btn" style="flex: 1; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3);" onclick="lockWallet()">🔒 Lock</button>
+            </div>
+          </div>
+
+          <h3 style="margin-top: 1.5rem;">Quick Actions</h3>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
+            <div class="card" style="text-align: center; background: #E0F5F2; cursor: pointer;" onclick="navigate('/fraud-scan')">
+              <div style="font-size: 2rem; margin-bottom: 0.5rem;">🛡️</div>
+              <p style="font-weight: 600; margin: 0;">Fraud Scan</p>
+            </div>
+            <div class="card" style="text-align: center; background: #FDE8E8; cursor: pointer;" onclick="navigate('/report-scam')">
+              <div style="font-size: 2rem; margin-bottom: 0.5rem;">⚠️</div>
+              <p style="font-weight: 600; margin: 0;">Report Scam</p>
+            </div>
+            <div class="card" style="text-align: center; background: #FEF9E7; cursor: pointer;" onclick="navigate('/privacy-score')">
+              <div style="font-size: 2rem; margin-bottom: 0.5rem;">👁️</div>
+              <p style="font-weight: 600; margin: 0;">Privacy Score</p>
+            </div>
+            <div class="card" style="text-align: center; background: #E0F5F2; cursor: pointer;" onclick="navigate('/daily-task')">
+              <div style="font-size: 2rem; margin-bottom: 0.5rem;">⚡</div>
+              <p style="font-weight: 600; margin: 0;">Daily Task</p>
+            </div>
+          </div>
+
+          <h3>Your Progress</h3>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="card" style="background: linear-gradient(135deg,#14B8A6,#0D9488); color: white; display: flex; flex-direction: column; justify-content: center; padding: 1.5rem;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                <span style="font-size: 2rem;">🛡️</span>
+                <span style="background: rgba(255,255,255,0.3); padding: 0.5rem 0.75rem; border-radius: 8px; font-weight: 600;">+5</span>
+              </div>
+              <p style="font-size: 2.5rem; margin: 0; font-weight: 700;">78/100</p>
+            </div>
+            <div class="card" style="display: flex; flex-direction: column; justify-content: center;">
+              <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                <span style="font-size: 1.5rem;">📈</span>
+                <span style="color: var(--secondary); font-weight: 600;">On track</span>
+              </div>
+              <p style="font-size: 2rem; margin: 0; font-weight: 700;">Good</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLearn() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Learn</h1>
+            <span style="font-weight: 700; color: var(--primary);">${mockUser.points} pts</span>
+          </header>
+          <div class="card" style="background: linear-gradient(135deg,#14B8A6,#0D9488); color: white;">
+            <p style="opacity: 0.9; font-size: 0.9rem;">Your Streak</p>
+            <h2 style="font-family: var(--font-display); font-size: 2rem; margin: 0.5rem 0;">${mockUser.streak} days 🔥</h2>
+            <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+              ${[1,2,3,4,5,6,7].map(d => `
+                <div style="flex: 1; height: 6px; border-radius: 3px; background: ${d <= mockUser.streak ? 'white' : 'rgba(255,255,255,0.3)'};"></div>
+              `).join('')}
+            </div>
+          </div>
+          <h3>Today's Challenges</h3>
+          <div class="card">
+            <p style="font-weight: 600;">✓ Complete a sandbox payment</p>
+            <p style="font-size: 0.85rem; color: var(--primary); margin-top: 0.25rem;">+50 pts</p>
+          </div>
+          <div class="card">
+            <p style="font-weight: 600;">○ Take privacy quiz</p>
+            <p style="font-size: 0.85rem; color: var(--primary); margin-top: 0.25rem;">+75 pts</p>
+          </div>
+          <div class="card">
+            <p style="font-weight: 600;">○ Set a budget limit</p>
+            <p style="font-size: 0.85rem; color: var(--primary); margin-top: 0.25rem;">+40 pts</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProtect() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Protect</h1>
+            <button class="btn btn-secondary" style="padding: 0.5rem;">🔒 Lock</button>
+          </header>
+          <div class="card">
+            <h3 style="margin-bottom: 0.5rem;">Sandbox Payment</h3>
+            <p style="font-size: 0.9rem; color: var(--gray-600); margin-bottom: 1rem;">Practice safely with mock balance: 🪙${mockBalance.sandbox}</p>
+            <div style="display: flex; gap: 0.5rem;">
+              <button class="btn btn-primary" onclick="navigate('/sandbox-payment')">New Payment</button>
+              <button class="btn btn-secondary" onclick="navigate('/track-order')">Track Order</button>
+            </div>
+          </div>
+          <div class="card" style="background: var(--accent-soft); border: 1px solid var(--accent);">
+            <p style="font-weight: 700; margin-bottom: 0.5rem;">⚠️ Scam Alert</p>
+            <p style="font-size: 0.9rem;">Fake "university fee" links are on the rise. Never pay via unsolicited SMS.</p>
+          </div>
+          <div class="card" style="margin-top: 1rem;">
+            <h3 style="margin-bottom: 0.75rem;">Fraud Shield</h3>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">⚠️</div>
+                <div style="flex: 1;">
+                  <p style="font-weight: 600; font-size: 0.95rem;">Fake Seller Detection</p>
+                  <p style="font-size: 0.85rem; color: var(--gray-500);">Learn to spot red flags</p>
+                </div>
+                <button class="badge badge-primary" onclick="navigate('/fraud-fake-seller')" style="border:none; background:transparent; cursor:pointer;">Demo</button>
+              </div>
+              <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">📋</div>
+                <div style="flex: 1;">
+                  <p style="font-weight: 600; font-size: 0.95rem;">One-Tap Dispute</p>
+                  <p style="font-size: 0.85rem; color: var(--gray-500);">Report issues instantly</p>
+                </div>
+                <button class="badge badge-primary" onclick="navigate('/one-tap-dispute')" style="border:none; background:transparent; cursor:pointer;">Try</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLogin() {
+      const lastUser = localStorage.getItem('lastUsername') || '';
+      return `
+        <div class="page login-page">
+          <div class="login-card card">
+            <h2>Welcome</h2>
+            <p class="helper">Sign in to access your student wallet</p>
+            <form id="loginForm" onsubmit="handleLogin(event)">
+              <div class="form-group">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" placeholder="Enter username" value="${lastUser}" />
+              </div>
+              <div class="form-group">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" placeholder="Enter password" />
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                <button type="submit" class="btn btn-primary">Sign in</button>
+                <button type="button" class="forgot-link" onclick="forgotPassword()">Forgot?</button>
+              </div>
+              <div id="loginError" class="error" style="display:none;"></div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFriends() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Friends</h1>
+            <span style="font-size:0.9rem; color:var(--gray-500);">${mockFriends.length} friends</span>
+          </header>
+          <div class="card">
+            <h3>Add a friend</h3>
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+              <input id="friendNameInput" placeholder="Enter username" style="flex:1; padding:0.65rem 0.8rem; border-radius:12px; border:1px solid var(--gray-200);" />
+              <button class="btn btn-primary" onclick="sendFriendRequest()">Add</button>
+            </div>
+            <p class="helper" style="margin-top:0.5rem;">Sending a request will add to outgoing requests (mock).</p>
+          </div>
+
+          <h3>Incoming Requests</h3>
+          <div class="card">
+            ${incomingFriendRequests.length === 0 ? '<p class="helper">No requests</p>' : incomingFriendRequests.map((r, i) => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0; border-bottom:${i < incomingFriendRequests.length-1 ? '1px solid var(--gray-100)' : 'none'};">
+                <div>
+                  <p style="font-weight:600; margin:0;">${r.from}</p>
+                  <p class="helper" style="margin:0;">Wants to be your friend</p>
+                </div>
+                <div style="display:flex; gap:0.5rem;">
+                  <button class="btn btn-primary" onclick="acceptFriendRequest(${i})">Accept</button>
+                  <button class="btn btn-secondary" onclick="declineFriendRequest(${i})">Decline</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <h3>Your Friends</h3>
+          <div class="card">
+            ${mockFriends.length === 0 ? '<p class="helper">No friends yet</p>' : mockFriends.map(f => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0; border-bottom:1px solid var(--gray-100);">
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                  ${getAvatarHTML(f.name, f.avatar, 44)}
+                  <div>
+                    <p style="margin:0; font-weight:600;">${f.name}</p>
+                    <p class="helper" style="margin:0;">💰 ${f.points} points</p>
+                  </div>
+                </div>
+                <div style="color:var(--gray-500);">✓</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSend() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Send Points</h1>
+            <div style="text-align: right; font-size: 0.85rem; color: var(--gray-500);">
+              <p style="margin: 0;">Balance</p>
+              <p style="margin: 0; font-weight: 700; color: var(--gray-800);">🪙${mockUser.points}</p>
+            </div>
+          </header>
+          <form onsubmit="processSendPoints(event)" style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="card">
+              <h3>Select Friend</h3>
+              <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                ${mockFriends.map(f => `
+                  <label style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border: 2px solid var(--gray-200); border-radius: 12px; cursor: pointer; transition: all 0.2s;">
+                    <input type="radio" name="friendName" value="${f.name}" style="cursor: pointer;" />
+                    <div style="display: flex; align-items: center; gap: 0.5rem; flex: 1;">
+                      ${getAvatarHTML(f.name, f.avatar, 40)}
+                      <div>
+                        <p style="margin: 0; font-weight: 600;">${f.name}</p>
+                        <p style="margin: 0; font-size: 0.85rem; color: var(--gray-500);">💰 ${f.points} points</p>
+                      </div>
+                    </div>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Amount</h3>
+              <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <label style="font-size: 0.85rem; color: var(--gray-600);">Points to Send</label>
+                <input id="sendAmount" type="number" placeholder="Enter amount" min="1" max="${mockUser.points}" style="padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem;" />
+                <p class="helper">Max: 🪙${mockUser.points}</p>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; padding: 0 1.25rem;">
+              <button type="submit" class="btn btn-primary" style="flex: 1;">Confirm Send</button>
+              <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="navigate('/')">Cancel</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderPay() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Make Payment</h1>
+            <div style="text-align: right; font-size: 0.85rem; color: var(--gray-500);">
+              <p style="margin: 0;">Balance</p>
+              <p style="margin: 0; font-weight: 700; color: var(--gray-800);">🪙${mockUser.points}</p>
+            </div>
+          </header>
+          <form onsubmit="processPayTransaction(event)" style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="card">
+              <h3>Merchant</h3>
+              <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <label style="font-size: 0.85rem; color: var(--gray-600);">Store/Merchant Name</label>
+                <input id="payMerchant" type="text" placeholder="e.g., Campus Cafe, Amazon" style="padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem;" />
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Amount</h3>
+              <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <label style="font-size: 0.85rem; color: var(--gray-600);">Payment Amount</label>
+                <input id="payAmount" type="number" placeholder="Enter amount" min="1" max="${mockUser.points}" style="padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem;" />
+                <p class="helper">Max: 🪙${mockUser.points}</p>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; padding: 0 1.25rem;">
+              <button type="submit" class="btn btn-primary" style="flex: 1;">Confirm Payment</button>
+              <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="navigate('/')">Cancel</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderLeaderboard() {
+      // Build combined list of friends + current user
+      const all = [];
+      mockFriends.forEach(f => all.push({ name: f.name, pts: Number(f.points || 0) }));
+      all.push({ name: mockUser.name, pts: Number(mockUser.points || 0) });
+      // sort desc by points
+      all.sort((a,b) => b.pts - a.pts);
+      // compute ranks (simple ordinal)
+      const ranked = all.map((u, i) => ({ rank: i+1, name: u.name, pts: u.pts }));
+      const myEntry = ranked.find(r => r.name === mockUser.name) || { rank: ranked.length, name: mockUser.name, pts: mockUser.points };
+      return `
+        <div class="page">
+          <header class="page-header">
+            <div>
+              <h1 class="page-title">Leaderboard</h1>
+              <p style="font-size: 0.9rem; color: var(--gray-500);">Weekly rankings</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <span style="font-size: 1.25rem;">🏆</span>
+              <span style="font-weight: 700; font-size: 1.1rem;">${mockUser.points.toLocaleString()}</span>
+              <span style="font-size: 0.8rem; color: var(--gray-500);">pts</span>
+            </div>
+          </header>
+          <div class="card" style="background: linear-gradient(135deg,#6366F1,#818CF8); color: white; margin-bottom: 1rem;">
+            <p style="opacity: 0.9; font-size: 0.9rem;">Your Rank</p>
+            <h2 style="font-family: var(--font-display); font-size: 2rem; margin: 0.5rem 0;">#${myEntry.rank}</h2>
+          </div>
+          <h3>Top 5</h3>
+          ${ranked.slice(0,5).map(u => `
+            <div class="card" style="display: flex; justify-content: space-between; align-items: center; ${u.name === mockUser.name ? 'border-left: 4px solid var(--primary);' : ''}">
+              <div style="display: flex; align-items: center; gap: 1rem;">
+                <span style="width: 36px; height: 36px; border-radius: 10px; background: ${u.rank <= 3 ? 'var(--accent-soft)' : 'var(--gray-100)'}; display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                  ${u.rank === 1 ? '🥇' : u.rank === 2 ? '🥈' : u.rank === 3 ? '🥉' : u.rank}
+                </span>
+                <div>
+                  <p style="font-weight: 600;">${u.name} ${u.name === mockUser.name ? '(You)' : ''}</p>
+                  <p style="font-size: 0.8rem; color: var(--gray-500);">${u.pts.toLocaleString()} points</p>
+                </div>
+              </div>
+              <span style="font-size: 1.25rem;">🏆</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderProfile() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+              <h1 class="page-title">Profile</h1>
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+              <button class="btn btn-primary" onclick="navigate('/profile-edit')">Edit</button>
+              <button class="btn btn-secondary" onclick="logout()">Sign out</button>
+            </div>
+          </header>
+          <div class="card" style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+              ${getAvatarHTML(mockUser.name, mockUser.avatar, 56)}
+            <div>
+              <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.25rem;">${mockUser.name}</h3>
+              <p style="font-size: 0.85rem; color: var(--gray-500);">@${mockUser.name.toLowerCase()}_student</p>
+              <span class="badge badge-primary" style="margin-top: 0.5rem; display: inline-block;">Level 12</span>
+            </div>
+          </div>
+          <h3>Privacy Dashboard</h3>
+          <div class="card" style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+              <span style="display: flex; align-items: center; gap: 0.5rem;">🔒 Privacy Score</span>
+              <span style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">78/100</span>
+            </div>
+            <div class="progress-bar" style="height: 10px;">
+              <div class="progress-fill" style="width: 78%;"></div>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--gray-500); margin-top: 0.75rem;">Tips: Enable 2FA, review app permissions</p>
+          </div>
+          <h3>Savings Goals</h3>
+          <div class="card" style="margin-bottom: 1rem;">
+            <div style="margin-bottom: 1rem;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+                <span>💻 New Laptop</span>
+                <span style="font-weight: 600;">🪙18,000 / 🪙45,000</span>
+              </div>
+              <div class="progress-bar" style="height: 6px;">
+                <div class="progress-fill" style="width: 40%;"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>🏋️ Gym Membership</span>
+                <span style="font-weight: 600;">🪙1,500 / 🪙3,000</span>
+              </div>
+              <div class="progress-bar" style="height: 6px;">
+                <div class="progress-fill" style="width: 50%;"></div>
+              </div>
+            </div>
+          </div>
+          <h3>This Month</h3>
+            <div class="card">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+              <span>Food</span>
+              <span>🪙${mockBudgets[0].spent}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+              <span>Entertainment</span>
+              <span>🪙${mockBudgets[1].spent}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Shopping</span>
+              <span>🪙1,200</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfileEdit() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Edit Profile</h1>
+            <button class="btn btn-secondary" onclick="navigate('/profile')">Cancel</button>
+          </header>
+          <div class="card">
+            <form onsubmit="handleProfileSave(event)">
+              <div class="form-group">
+                <label>Name</label>
+                <input id="profileName" type="text" value="${mockUser.name}" required style="padding:0.75rem 0.9rem; border-radius:12px; border:1px solid var(--gray-200);" />
+              </div>
+              <div class="form-group">
+                <label>Streak (days)</label>
+                <input id="profileStreak" type="number" min="0" value="${mockUser.streak}" style="padding:0.75rem 0.9rem; border-radius:12px; border:1px solid var(--gray-200);" />
+              </div>
+              <div class="form-group">
+                <label>Points</label>
+                <input id="profilePoints" type="number" min="0" value="${mockUser.points}" style="padding:0.75rem 0.9rem; border-radius:12px; border:1px solid var(--gray-200);" />
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%; margin-top:1rem;">Save</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFraudScan() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Fraud Scan</h1>
+          </header>
+          <div class="card" style="text-align: center;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🛡️</div>
+            <h3>Account Security Check</h3>
+            <p style="color: var(--gray-500); margin-bottom: 1.5rem;">Scanning for suspicious activity...</p>
+            <div class="progress-bar" style="margin-bottom: 1rem;">
+              <div class="progress-fill" style="width: 100%;"></div>
+            </div>
+            <p style="font-weight: 600; color: var(--success); margin-bottom: 1.5rem;">✓ All secure!</p>
+            <p style="font-size: 0.9rem; color: var(--gray-600); margin-bottom: 1.5rem;">No suspicious activity detected. Your account is protected.</p>
+            <button class="btn btn-primary" onclick="navigate('/')">Back to Home</button>
+          </div>
+          <div class="card" style="border-left: 4px solid var(--success);">
+            <h3 style="margin: 0; margin-bottom: 0.5rem;">Security Tips</h3>
+            <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.9rem; color: var(--gray-600);">
+              <li>Never share your password</li>
+              <li>Enable 2-factor authentication</li>
+              <li>Review login activity regularly</li>
+              <li>Report suspicious transactions immediately</li>
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReportScam() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Report Scam</h1>
+          </header>
+          <div class="card">
+            <h3>Report Suspicious Activity</h3>
+            <form onsubmit="handleReportScam(event)">
+              <div class="form-group">
+                <label>Type of Scam</label>
+                <select style="padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem;">
+                  <option>Phishing</option>
+                  <option>Unauthorized Transaction</option>
+                  <option>Identity Theft</option>
+                  <option>Suspicious Link</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Description</label>
+                <textarea style="padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem; min-height: 100px; font-family: var(--font-body);" placeholder="Describe what happened..."></textarea>
+              </div>
+              <div class="form-group">
+                <label>Amount (if applicable)</label>
+                <input type="number" placeholder="🪙0" style="padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem;">
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Submit Report</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPrivacyScore() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Privacy Score</h1>
+          </header>
+          <div class="card" style="background: linear-gradient(135deg,var(--primary),#818CF8); color: white; text-align: center;">
+            <p style="opacity: 0.9; margin-bottom: 0.5rem;">Your Privacy Score</p>
+            <h2 style="font-family: var(--font-display); font-size: 3rem; margin: 0; margin-bottom: 0.5rem;">78</h2>
+            <p style="font-size: 0.9rem; opacity: 0.9;">/100 - Good</p>
+            <div class="progress-bar" style="margin-top: 1.5rem; background: rgba(255,255,255,0.3);">
+              <div class="progress-fill" style="width: 78%; background: white;"></div>
+            </div>
+          </div>
+          <h3>Privacy Breakdown</h3>
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--gray-200);">
+              <span>🔐 Password Strength</span>
+              <span style="color: var(--success); font-weight: 600;">Excellent</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--gray-200);">
+              <span>📱 2FA Enabled</span>
+              <span style="color: var(--danger); font-weight: 600;">No</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--gray-200);">
+              <span>🛡️ Security Alerts</span>
+              <span style="color: var(--success); font-weight: 600;">Active</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span>📍 Location Access</span>
+              <span style="color: var(--danger); font-weight: 600;">Yes</span>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="navigate('/')">Back to Home</button>
+        </div>
+      `;
+    }
+
+    function renderDailyTask() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Daily Tasks</h1>
+          </header>
+          <div class="card" style="background: linear-gradient(135deg,var(--secondary),#0D9488); color: white; text-align: center;">
+            <p style="margin: 0; opacity: 0.9;">Daily Streak</p>
+            <h2 style="font-family: var(--font-display); font-size: 2.5rem; margin: 0.5rem 0;">${mockUser.streak} days 🔥</h2>
+          </div>
+          <h3>Today's Tasks</h3>
+          <div class="card">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--gray-200);">
+              <input type="checkbox" checked disabled style="width: 20px; height: 20px; cursor: pointer;">
+              <div style="flex: 1;">
+                <p style="margin: 0; font-weight: 600;">Complete a sandbox payment</p>
+                <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--primary); font-weight: 600;">+50 pts</p>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--gray-200);">
+              <input type="checkbox" style="width: 20px; height: 20px; cursor: pointer;">
+              <div style="flex: 1;">
+                <p style="margin: 0; font-weight: 600;">Take privacy quiz</p>
+                <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--primary); font-weight: 600;">+75 pts</p>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+              <input type="checkbox" style="width: 20px; height: 20px; cursor: pointer;">
+              <div style="flex: 1;">
+                <p style="margin: 0; font-weight: 600;">Set a budget limit</p>
+                <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--primary); font-weight: 600;">+40 pts</p>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="navigate('/')">Back to Home</button>
+        </div>
+      `;
+    }
+
+    function renderSandboxPayment() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">New Payment</h1>
+          </header>
+          <div class="card">
+            <h3>Sandbox Payment Form</h3>
+            <form onsubmit="handleSandboxPayment(event)">
+              <div class="form-group">
+                <label>Merchant Name</label>
+                <input type="text" placeholder="Enter merchant name" style="padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem;" required>
+              </div>
+              <div class="form-group">
+                <label>Payment Amount</label>
+                <input type="number" placeholder="🪙0" style="padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem;" required>
+              </div>
+              <div class="form-group">
+                <label>Payment Method</label>
+                <select style="padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem;">
+                  <option>Debit Card</option>
+                  <option>Credit Card</option>
+                  <option>UPI</option>
+                  <option>Net Banking</option>
+                </select>
+              </div>
+              <div class="card" style="background: var(--secondary-soft); border-left: 4px solid var(--secondary); margin: 1rem 0;">
+                <p style="margin: 0; font-size: 0.9rem;"><strong>Available Balance:</strong> ₹${mockBalance.sandbox}</p>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Complete Payment</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTrackOrder() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Track Order</h1>
+          </header>
+          <div class="card">
+            <h3>Order Tracking</h3>
+            <div class="form-group">
+              <label>Transaction ID / Order Number</label>
+              <input type="text" placeholder="Enter your order number" style="padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--gray-200); font-size: 0.95rem;">
+            </div>
+            <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="searchOrder()">Search</button>
+          </div>
+          <h3 style="margin-top: 1.5rem;">Recent Payments</h3>
+          ${mockTransactions.slice(0, 3).map((txn, idx) => `
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <p style="margin: 0; font-weight: 600;">${txn.merchant}</p>
+                <p style="margin: 0; font-weight: 600; color: ${txn.amount < 0 ? 'var(--danger)' : 'var(--success)'};">🪙${Math.abs(txn.amount)}</p>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <p style="margin: 0; font-size: 0.85rem; color: var(--gray-500);">${txn.date}</p>
+                <span class="badge badge-success">Completed</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderFakeSellerDemo() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Fake Seller Detection</h1>
+            <button class="btn btn-secondary" onclick="navigate('/protect')">Back</button>
+          </header>
+          <div class="card">
+            <h3>Quick Demo</h3>
+            <p style="color:var(--gray-600);">We'll walk through red flags to spot fake sellers.</p>
+            <ol style="margin-top:1rem; padding-left:1.25rem; color:var(--gray-700);">
+              <li>Check seller reviews and profile completeness.</li>
+              <li>Look for unusually low prices or pressure to pay outside platform.</li>
+              <li>Verify contact details and return policy.</li>
+            </ol>
+            <div style="margin-top:1rem; display:flex; gap:0.5rem;">
+              <button class="btn btn-primary" onclick="startFakeSellerDemo()">Start Demo</button>
+              <button class="btn btn-secondary" onclick="navigate('/report-scam')">Report Scam</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function startFakeSellerDemo() {
+      mockNotifications.unshift({ message: 'Ran Fake Seller Detection demo', time: 'Just now' });
+      alert('Demo complete — you learned 3 red flags.');
+      navigate('/notifications');
+    }
+
+    function renderOneTapDispute() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">One-Tap Dispute</h1>
+            <button class="btn btn-secondary" onclick="navigate('/protect')">Back</button>
+          </header>
+          <div class="card">
+            <h3>Report an issue quickly</h3>
+            <form onsubmit="handleOneTapDispute(event)">
+              <div class="form-group">
+                <label>Transaction / Merchant</label>
+                <input id="disputeMerchant" type="text" placeholder="e.g., Campus Cafe" style="padding:0.75rem 0.9rem; border-radius:12px; border:1px solid var(--gray-200);" required />
+              </div>
+              <div class="form-group">
+                <label>Amount</label>
+                <input id="disputeAmount" type="number" placeholder="🪙0" style="padding:0.75rem 0.9rem; border-radius:12px; border:1px solid var(--gray-200);" required />
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Submit Dispute</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleOneTapDispute(e) {
+      e.preventDefault();
+      const merchant = document.getElementById('disputeMerchant')?.value.trim();
+      const amount = parseFloat(document.getElementById('disputeAmount')?.value);
+      if (!merchant || !amount || amount <= 0) { alert('Please provide valid details'); return; }
+      mockNotifications.unshift({ message: `Dispute submitted for ${merchant} (🪙${amount})`, time: 'Just now' });
+      alert('Dispute submitted. Our team will review it.');
+      navigate('/notifications');
+    }
+
+    function renderNotifications() {
+      return `
+        <div class="page">
+          <header class="page-header">
+            <h1 class="page-title">Notifications</h1>
+          </header>
+          ${mockNotifications.length === 0 ? `
+            <div class="card" style="text-align: center; padding: 2rem;">
+              <p style="font-size: 3rem; margin-bottom: 1rem;">🔔</p>
+              <p style="color: var(--gray-500);">No notifications yet</p>
+            </div>
+          ` : `
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+              ${mockNotifications.map((notif, idx) => `
+                <div class="card" style="padding: 1rem; border-left: 4px solid var(--primary);">
+                  <p style="margin: 0; font-weight: 500; margin-bottom: 0.5rem;">${notif.message}</p>
+                  <p style="margin: 0; font-size: 0.85rem; color: var(--gray-500);">${notif.time}</p>
+                </div>
+              `).join('')}
+              <button class="btn btn-secondary" style="margin-top: 1rem;" onclick="clearNotifications()">Clear all</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // Main render function
+    function render() {
+      const route = getRoute();
+      let pageContent = '';
+      
+      switch(route) {
+        case '/':
+          pageContent = renderHome();
+          break;
+        case '/login':
+          pageContent = renderLogin();
+          break;
+        case '/friends':
+          pageContent = renderFriends();
+          break;
+        case '/send':
+          pageContent = renderSend();
+          break;
+        case '/pay':
+          pageContent = renderPay();
+          break;
+        case '/learn':
+          pageContent = renderLearn();
+          break;
+        case '/protect':
+          pageContent = renderProtect();
+          break;
+        case '/leaderboard':
+          pageContent = renderLeaderboard();
+          break;
+        case '/profile':
+          pageContent = renderProfile();
+          break;
+        case '/profile-edit':
+          pageContent = renderProfileEdit();
+          break;
+        case '/notifications':
+          pageContent = renderNotifications();
+          break;
+        case '/fraud-scan':
+          pageContent = renderFraudScan();
+          break;
+        case '/fraud-fake-seller':
+          pageContent = renderFakeSellerDemo();
+          break;
+        case '/one-tap-dispute':
+          pageContent = renderOneTapDispute();
+          break;
+        case '/report-scam':
+          pageContent = renderReportScam();
+          break;
+        case '/privacy-score':
+          pageContent = renderPrivacyScore();
+          break;
+        case '/daily-task':
+          pageContent = renderDailyTask();
+          break;
+        case '/sandbox-payment':
+          pageContent = renderSandboxPayment();
+          break;
+        case '/track-order':
+          pageContent = renderTrackOrder();
+          break;
+        default:
+          pageContent = renderHome();
+      }
+      
+      document.getElementById('root').innerHTML = `
+        <div class="app">
+          <main>${pageContent}</main>
+          ${renderNav()}
+        </div>
+      `;
+      bindPlainFriendsLinks();
+    }
+
+    // Make any plain 'Friends' text clickable (helps unexpected UI places)
+    function bindPlainFriendsLinks() {
+      try {
+        document.querySelectorAll('body *').forEach(el => {
+          if (el.children.length === 0 && el.textContent && el.textContent.trim() === 'Friends') {
+            const isAnchor = el.tagName.toLowerCase() === 'a' || el.closest('a');
+            const hasOnclick = el.getAttribute && el.getAttribute('onclick');
+            if (!isAnchor && !hasOnclick) {
+              el.style.cursor = 'pointer';
+              el.addEventListener('click', () => navigate('/friends'));
+            }
+          }
+        });
+      } catch (e) { /* ignore */ }
+    }
+
+    // Initialize and auth helpers
+    window.navigate = navigate;
+
+    function clearNotifications() {
+      mockNotifications = [];
+      render();
+    }
+
+    function handleReportScam(e) {
+      e.preventDefault();
+      alert('Thank you for reporting! Our support team will review your case within 24 hours.');
+      navigate('/');
+    }
+
+    function handleProfileSave(e) {
+      e.preventDefault();
+      const name = document.getElementById('profileName')?.value?.trim();
+      const streak = parseInt(document.getElementById('profileStreak')?.value || '0');
+      const points = parseInt(document.getElementById('profilePoints')?.value || '0');
+      if (!name) { alert('Name cannot be empty'); return; }
+      mockUser.name = name;
+      mockUser.streak = isNaN(streak) ? 0 : streak;
+      mockUser.points = isNaN(points) ? 0 : points;
+      try { localStorage.setItem('mockUser', JSON.stringify(mockUser)); } catch(e){}
+      alert('Profile updated');
+      navigate('/profile');
+    }
+
+    function handleSandboxPayment(e) {
+      e.preventDefault();
+      const merchant = e.target.querySelector('input[placeholder*="merchant"]').value;
+      const amount = parseFloat(e.target.querySelector('input[placeholder*="🪙0"]').value);
+      if (!merchant || !amount || amount <= 0) {
+        alert('Please enter valid details');
+        return;
+      }
+      if (amount > mockBalance.sandbox) {
+        alert('Insufficient balance');
+        return;
+      }
+      mockBalance.sandbox -= amount;
+      mockTransactions.unshift({ merchant: merchant, amount: -amount, date: "Today" });
+      alert('Payment of 🪙' + amount + ' to ' + merchant + ' successful!');
+      try { localStorage.setItem('mockUser', JSON.stringify(mockUser)); } catch(e){}
+      navigate('/protect');
+    }
+
+    function searchOrder() {
+      alert('No matching transaction found. Check your order number and try again.');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('username')?.value?.trim();
+      const p = document.getElementById('password')?.value?.trim();
+      const errEl = document.getElementById('loginError');
+      if (!u || !p) {
+        if (errEl) { errEl.style.display = 'block'; errEl.textContent = 'Please enter both username and password.'; }
+        return;
+      }
+      // Mock authentication: accept any non-empty credentials
+      localStorage.setItem('isLoggedIn', '1');
+      // remember last username for convenience
+      localStorage.setItem('lastUsername', u);
+      // update mock user name to reflect login
+      mockUser.name = u;
+      try { localStorage.setItem('mockUser', JSON.stringify(mockUser)); } catch(e){}
+      if (errEl) { errEl.style.display = 'none'; }
+      navigate('/');
+    }
+
+    function forgotPassword() {
+      const emailOrUser = prompt('Enter your username or email to receive reset instructions:');
+      if (!emailOrUser) return;
+      // Mock flow: show a simple alert
+      alert('If an account exists for "' + emailOrUser + '", a password reset link has been sent.');
+    }
+
+    function logout() {
+      localStorage.removeItem('isLoggedIn');
+      navigate('/login');
+    }
+
+    // Friends handlers
+    function sendFriendRequest() {
+      const input = document.getElementById('friendNameInput');
+      const name = input?.value?.trim();
+      if (!name) { alert('Enter a username'); return; }
+      // Add to outgoing requests and notify the user
+      outgoingFriendRequests.push({ to: name, time: 'Just now' });
+      mockNotifications.unshift({ message: `Friend request sent to ${name}`, time: 'Just now' });
+      alert('Friend request sent to ' + name + ' (mock)');
+      input.value = '';
+      render();
+    }
+
+    function acceptFriendRequest(index) {
+      const req = incomingFriendRequests[index];
+      if (!req) return;
+      mockFriends.push({ name: req.from, points: 100 });
+      incomingFriendRequests.splice(index, 1);
+      mockNotifications.unshift({ message: `${req.from} is now your friend`, time: 'Just now' });
+      render();
+    }
+
+    function declineFriendRequest(index) {
+      const req = incomingFriendRequests[index];
+      incomingFriendRequests.splice(index, 1);
+      mockNotifications.unshift({ message: `Declined friend request from ${req.from}`, time: 'Just now' });
+      render();
+    }
+
+    function useDemoCredentials() {
+      document.getElementById('username').value = demoCredentials.username;
+      document.getElementById('password').value = demoCredentials.password;
+      document.getElementById('password').focus();
+    }
+
+    // Transaction handlers
+    function sendPoints() {
+      const friendList = mockFriends.map(f => f.name).join(', ');
+      const friend = prompt(`Send points to a friend:\n\nAvailable friends: ${friendList}\n\nEnter friend name:`);
+      if (!friend) return;
+      const friendObj = mockFriends.find(f => f.name.toLowerCase() === friend.toLowerCase());
+      if (!friendObj) { alert('Friend not found'); return; }
+      const amount = parseInt(prompt(`Enter points to send to ${friendObj.name}:`, '100'));
+      if (!amount || amount <= 0) { alert('Invalid amount'); return; }
+      if (mockUser.points < amount) { alert('Insufficient points'); return; }
+      mockUser.points -= amount;
+      friendObj.points += amount;
+      alert(`✓ Sent ₹${amount} points to ${friendObj.name}!`);
+      render();
+    }
+
+    function payTransaction() {
+      const merchant = prompt('Enter merchant/store name:');
+      if (!merchant) return;
+      const amount = parseInt(prompt(`Enter payment amount for ${merchant}:`, '500'));
+      if (!amount || amount <= 0) { alert('Invalid amount'); return; }
+      mockUser.points -= amount;
+      mockTransactions.unshift({ merchant: merchant, amount: -amount, date: 'Just now' });
+      alert(`✓ Payment of ₹${amount} made to ${merchant}`);
+      render();
+    }
+
+    function processSendPoints(e) {
+      e.preventDefault();
+      const friendName = document.querySelector('input[name="friendName"]:checked')?.value;
+      const amount = parseInt(document.getElementById('sendAmount').value);
+      if (!friendName) { alert('Please select a friend'); return; }
+      if (!amount || amount <= 0) { alert('Enter valid amount'); return; }
+      if (amount > mockUser.points) { alert('Insufficient balance'); return; }
+      const friendObj = mockFriends.find(f => f.name === friendName);
+      mockUser.points -= amount;
+      friendObj.points += amount;
+      mockTransactions.unshift({ merchant: `Sent to ${friendName}`, amount: -amount, date: 'Just now' });
+      alert(`✓ Sent ₹${amount} to ${friendName}!`);
+      try { localStorage.setItem('mockUser', JSON.stringify(mockUser)); } catch(e){}
+      navigate('/');
+    }
+
+    function processPayTransaction(e) {
+      e.preventDefault();
+      const merchant = document.getElementById('payMerchant').value.trim();
+      const amount = parseInt(document.getElementById('payAmount').value);
+      if (!merchant) { alert('Enter merchant name'); return; }
+      if (!amount || amount <= 0) { alert('Enter valid amount'); return; }
+      if (amount > mockUser.points) { alert('Insufficient balance'); return; }
+      mockUser.points -= amount;
+      mockTransactions.unshift({ merchant: merchant, amount: -amount, date: 'Just now' });
+      alert(`✓ Payment of ₹${amount} to ${merchant} successful!`);
+      try { localStorage.setItem('mockUser', JSON.stringify(mockUser)); } catch(e){}
+      navigate('/');
+    }
+
+    function lockWallet() {
+      alert('🔒 Wallet locked for security.\n\nYour funds are protected.');
+    }
+
+    window.sendFriendRequest = sendFriendRequest;
+    window.acceptFriendRequest = acceptFriendRequest;
+    window.declineFriendRequest = declineFriendRequest;
+    
+    window.sendPoints = sendPoints;
+    window.payTransaction = payTransaction;
+    window.lockWallet = lockWallet;
+    window.processSendPoints = processSendPoints;
+    window.processPayTransaction = processPayTransaction;
+
+    window.handleLogin = handleLogin;
+    window.forgotPassword = forgotPassword;
+    window.logout = logout;
+    window.useDemoCredentials = useDemoCredentials;
+    window.handleProfileSave = handleProfileSave;
+    window.handleOneTapDispute = handleOneTapDispute;
+    window.startFakeSellerDemo = startFakeSellerDemo;
+
+    // Clear auth to show login page first
+    localStorage.removeItem('isLoggedIn');
+    
+    // If not authenticated, force to login
+    const isAuth = !!localStorage.getItem('isLoggedIn');
+    if (!isAuth && getRoute() !== '/login') {
+      navigate('/login');
+    }
+
+    window.addEventListener('hashchange', render);
+    render();
+  </script>
+</body>
+</html>
